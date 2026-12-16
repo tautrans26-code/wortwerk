@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wortwerk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f4efe6; --ink: #2b2622; --muted: #7a7065; --line: #d9cfbf;
+    --cell-bg: #ebe2d2; --w3: #c8553d; --w2: #eaa77a; --b3: #2a7f8a; --b2: #9fcfd2;
+    --tile: #fbf6ea; --tile-edge: #c9b68f; --neu: #fff3b0; --last: #e6f3d6; --accent: #3d6b4f;
+    --cell: min(calc((100vh - 40px) / 15), calc((100vw - 460px) / 15), 50px);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 "Segoe UI", system-ui, sans-serif; }
+  main[hidden] { display: none; }
+  main { display: flex; gap: 20px; padding: 16px; align-items: flex-start; justify-content: center; }
+  #brett { display: grid; grid-template-columns: repeat(15, var(--cell)); grid-template-rows: repeat(15, var(--cell));
+           gap: 2px; background: var(--line); padding: 2px; border-radius: 6px; user-select: none; }
+  .feld { background: var(--cell-bg); position: relative; display: flex; align-items: center; justify-content: center;
+          font-size: calc(var(--cell) * 0.24); color: #fff; font-weight: 600; cursor: pointer; border-radius: 2px; }
+  .feld.W3 { background: var(--w3); } .feld.W2 { background: var(--w2); color: #5a3418; }
+  .feld.B3 { background: var(--b3); } .feld.B2 { background: var(--b2); color: #1d4e53; }
+  .feld.start { color: #5a3418; font-size: calc(var(--cell) * 0.55); }
+  .stein { width: 100%; height: 100%; background: var(--tile); border: 1px solid var(--tile-edge); border-radius: 4px;
+           display: flex; align-items: center; justify-content: center; position: relative; color: var(--ink);
+           font-size: calc(var(--cell) * 0.56); font-weight: 700; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+  .stein small { position: absolute; right: 3px; bottom: 1px; font-size: calc(var(--cell) * 0.22); font-weight: 600; }
+  .stein.joker { color: var(--b3); }
+  .stein.neu { background: var(--neu); }
+  .stein.zuletzt { background: var(--last); }
+  .stein.tauschbar { outline: 3px dashed var(--accent); outline-offset: -3px; cursor: pointer; }
+  aside { width: 360px; display: flex; flex-direction: column; gap: 12px; }
+  .karte { background: #fffaf2; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .5px; }
+  .stand { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 18px; }
+  .stand .am-zug { font-weight: 700; }
+  .stand .am-zug::before { content: "▸ "; color: var(--accent); }
+  #baenkchen { display: flex; gap: 6px; min-height: 46px; }
+  #baenkchen .stein { width: 44px; height: 44px; font-size: 24px; cursor: grab; }
+  #baenkchen .stein small { font-size: 12px; }
+  #baenkchen .stein.gewaehlt { outline: 3px solid var(--accent); }
+  #baenkchen .stein.tausch { outline: 3px dashed var(--w3); opacity: .75; }
+  .knoepfe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  button { font: inherit; font-size: 15px; padding: 6px 12px; border-radius: 6px; border: 1px solid #b9ab92;
+           background: #fff; cursor: pointer; }
+  button.haupt { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  #meldung { min-height: 24px; font-size: 15px; }
+  #meldung.fehler { color: #a2341f; }
+  #meldung .knoepfe { margin-top: 6px; }
+  #protokoll { max-height: 220px; overflow-y: auto; font-size: 14px; margin: 0; padding-left: 18px; }
+  #protokoll li { margin-bottom: 3px; }
+  .klein { font-size: 13px; color: var(--muted); }
+  input[type=text] { font: inherit; padding: 5px 8px; border: 1px solid #b9ab92; border-radius: 6px; width: 170px; }
+  textarea { width: 100%; height: 90px; font: 14px/1.3 monospace; }
+  select { font: inherit; padding: 4px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  #jokerwahl { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; }
+  #jokerwahl .karte { width: 420px; }
+  #jokerwahl .reihe { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
+  #jokerwahl button { font-size: 20px; font-weight: 700; padding: 6px 0; }
+  #laden { padding: 40px; font-size: 18px; text-align: center; }
+  #baenkchen, #baenkchen .stein, .stein.neu { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .feld.ziel { outline: 3px solid var(--accent); outline-offset: -1px; z-index: 1; }
+  #zugGeist { position: fixed; z-index: 50; pointer-events: none; width: 44px; height: 44px; transform: translate(-50%, -110%);
+              font-size: 26px; opacity: .9; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+  #zugGeist small { font-size: 12px; }
+  /* ---------- Handy (Hochformat) ---------- */
+  @media (max-width: 760px) {
+    :root { --cell: calc((100vw - 22px) / 15); }
+    body { font-size: 15px; }
+    main { flex-direction: column; align-items: stretch; gap: 8px; padding: 4px; }
+    #brett { gap: 1px; padding: 1px; border-radius: 4px; align-self: center; }
+    .feld { font-size: calc(var(--cell) * 0.3); border-radius: 1px; }
+    .stein { border-radius: 3px; }
+    .stein small { right: 1px; bottom: 0; }
+    aside { width: auto; gap: 8px; }
+    .karte { padding: 8px 10px; }
+    #bankKarte { order: -1; }
+    h1 { display: none; }
+    .stand { font-size: 16px; grid-template-columns: auto auto auto auto; justify-content: start; gap: 0 10px; }
+    #baenkchen { gap: 4px; justify-content: center; min-height: 48px; }
+    #baenkchen .stein { width: calc((100vw - 60px) / 7); max-width: 48px; height: 48px; font-size: 26px; }
+    .knoepfe { gap: 5px; justify-content: center; }
+    button { padding: 8px 11px; }
+    #protokoll { max-height: 160px; }
+    input[type=text] { width: 60%; }
+    #jokerwahl .karte { width: 94vw; }
+  }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3d6b4f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div id="laden">Wörterbuch wird geladen …</div>
+<main hidden>
+  <div id="brett"></div>
+  <aside>
+    <div class="karte">
+      <h1>Wortwerk</h1>
+      <div class="stand" id="stand"></div>
+      <div class="klein" id="beutel"></div>
+    </div>
+    <div class="karte" id="bankKarte">
+      <div id="baenkchen"></div>
+      <div class="knoepfe">
+        <button class="haupt" id="bLegen">Legen</button>
+        <button id="bZurueck">Zurückholen</button>
+        <button id="bMischen">Mischen</button>
+        <button id="bTauschen">Tauschen</button>
+        <button id="bPassen">Passen</button>
+        <button id="bTipp">Tipp</button>
+      </div>
+      <div id="vorschau" class="klein" style="margin-top:8px"></div>
+      <div id="meldung"></div>
+    </div>
+    <div class="karte">
+      <strong>Verlauf</strong>
+      <ol id="protokoll" reversed></ol>
+    </div>
+    <div class="karte">
+      <div><input type="text" id="pruefWort" placeholder="Wort prüfen …"> <button id="bPruef">Prüfen</button></div>
+      <div id="pruefErgebnis" class="klein" style="margin-top:4px"></div>
+      <details style="margin-top:8px">
+        <summary>Rückmeldungen zur Wortliste <span class="klein" id="eigeneZahl"></span></summary>
+        <p class="klein">Ein Wort je Zeile; es gilt sofort im Spiel. Minus davor (<code>-IOWA</code>) sperrt ein Wort, auch für den Computer.
+          Nach <code>#</code> darf eine Anmerkung stehen (<code>PISAER # der Pisaer Turm</code>).</p>
+        <textarea id="eigene"></textarea>
+        <div class="knoepfe"><button id="bEigene">Übernehmen</button><button id="bExport">Als Datei speichern …</button></div>
+        <p class="klein" id="exportInfo">Datei in <code>Projects\Wortspiel\rueckmeldungen</code> ablegen, dann
+          <code>Rueckmeldungen_einpflegen.cmd</code> doppelklicken: Die Wörter kommen fest in die Wortliste
+          (auch für den Computer) und verschwinden hier von selbst.</p>
+      </details>
+      <details style="margin-top:8px">
+        <summary>Neues Spiel</summary>
+        <p>Stärke des Computers:
+          <select id="stufe">
+            <option value="leicht">leicht</option>
+            <option value="mittel" selected>mittel</option>
+            <option value="stark">stark</option>
+          </select></p>
+        <p><label><input type="checkbox" id="regelJoker" checked> Zusatzregel: gelegten Joker gegen den echten Buchstaben eintauschen</label></p>
+        <button id="bNeu">Neues Spiel starten</button>
+      </details>
+      <details style="margin-top:8px">
+        <summary>Regeln kurz</summary>
+        <ul class="klein">
+          <li>Stein im Bänkchen anklicken, dann Feld anklicken (oder ziehen). Gelegten Stein anklicken = zurück; gelegte Steine lassen sich auf dem Brett auch umziehen (auf einen anderen gelegten Stein = Plätze tauschen).</li>
+          <li>Bänkchen umsortieren: Stein auf einen anderen Stein ziehen, oder Stein anklicken und mit den Pfeiltasten ← → schieben.</li>
+          <li>Erstes Wort über ★. Danach muss jedes Wort anschließen; alle entstehenden Wörter müssen gültig sein.</li>
+          <li>2×B / 3×B verdoppeln/verdreifachen den Buchstaben, 2×W / 3×W das ganze Wort.</li>
+          <li>Alle 7 Steine auf einmal: +50 Punkte.</li>
+          <li>Zusatzregel Joker-Tausch: Liegt ein Joker auf dem Brett und Du hast den Buchstaben, für den er steht, auf der Bank, klick den Joker an: Er kommt auf Deine Bank, Dein Buchstabe aufs Brett. Kostet keinen Zug; der Computer darf das auch.</li>
+          <li>Legt der Computer ein Wort, das Du nicht gelten lässt (z.&nbsp;B. einen Eigennamen): „anfechten“ – der Zug wird zurückgenommen, das Wort gesperrt, der Computer zieht neu.</li>
+          <li>ß wird als SS gelegt; Ä, Ö, Ü sind eigene Steine; Joker (Wert 0) steht für jeden Buchstaben.</li>
+          <li>Ende: Beutel leer und ein Bänkchen leer, oder sechs Züge in Folge ohne Punkte. Reststeine zählen minus.</li>
+        </ul>
+      </details>
+      <p class="klein" style="margin-bottom:0">Wortliste: 1,4 Mio. Wortformen aus Free German Dictionary (Jan Schreiber, Public Domain) und LanguageTool/Morphy (CC BY-SA 4.0), Eigennamen gefiltert (auch mit Wiktionary, CC BY-SA). Der Computer legt nur von Morphy bestätigte Wörter. <span id="listenStand"></span></p>
+    </div>
+  </aside>
+</main>
+<div id="jokerwahl"><div class="karte"><strong>Welchen Buchstaben soll der Joker darstellen?</strong><div class="reihe" id="jokerReihe"></div>
+  <div class="knoepfe"><button id="bJokerAbbruch">Abbrechen</button></div></div></div>
+<script src="woerter.js"></script>
+<script src="engine.js"></script>
+<script src="spiel.js"></script>
+<script>
+  // Offline-Betrieb (Handy/Web-App): nur wenn über http(s) geladen, nicht als lokale Datei am PC
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
