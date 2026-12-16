@@ -66,9 +66,9 @@
   #zugGeist { position: fixed; z-index: 50; pointer-events: none; width: 44px; height: 44px; transform: translate(-50%, -110%);
               font-size: 26px; opacity: .9; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
   #zugGeist small { font-size: 12px; }
-  /* ---------- Handy (Hochformat) ---------- */
-  @media (max-width: 760px) {
-    :root { --cell: calc((100vw - 22px) / 15); }
+  /* ---------- Handy und Tablet im Hochformat ---------- */
+  @media (max-width: 760px), (orientation: portrait) and (max-width: 1400px) {
+    :root { --cell: min(calc((100vw - 38px) / 15), calc((100vh - 190px) / 15)); }
     body { font-size: 15px; }
     main { flex-direction: column; align-items: stretch; gap: 8px; padding: 4px; }
     #brett { gap: 1px; padding: 1px; border-radius: 4px; align-self: center; }
@@ -81,7 +81,7 @@
     h1 { display: none; }
     .stand { font-size: 16px; grid-template-columns: auto auto auto auto; justify-content: start; gap: 0 10px; }
     #baenkchen { gap: 4px; justify-content: center; min-height: 48px; }
-    #baenkchen .stein { width: calc((100vw - 60px) / 7); max-width: 48px; height: 48px; font-size: 26px; }
+    #baenkchen .stein { width: calc((100vw - 60px) / 7); max-width: 56px; height: 52px; font-size: 28px; }
     .knoepfe { gap: 5px; justify-content: center; }
     button { padding: 8px 11px; }
     #protokoll { max-height: 160px; }
