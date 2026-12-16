@@ -1,7 +1,7 @@
 // Wortwerk – Offline-Betrieb als Web-App (Handy).
 // VERSION setzt tools/handy_aktualisieren.py bei jeder Veröffentlichung neu; dadurch holt das Handy beim
 // nächsten Start mit Netz die neuen Dateien (z. B. eine neue Wortliste) und spielt danach wieder offline.
-const VERSION = '8b074de733be';
+const VERSION = '0b5f97d55f3d';
 const CACHE = 'wortwerk-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'engine.js', 'spiel.js', 'woerter.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
