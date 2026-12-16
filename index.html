@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Wortwerk</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">   <!-- nie Nachtmodus: Browser sollen die Seite nicht umfärben -->
 <style>
   :root {
     --bg: #f4efe6; --ink: #2b2622; --muted: #7a7065; --line: #d9cfbf;
@@ -13,6 +14,12 @@
     --cell: min(calc((var(--vh) - 66px) / 15), calc((100vw - 460px) / 15), 50px);
   }
   @supports (height: 100dvh) { :root { --vh: 100dvh; } }
+  :root { color-scheme: only light; }
+  /* Samsung Internet färbt Seiten im Nachtmodus nur dann nicht selbst um, wenn sie eine eigene Dunkel-Regel haben:
+     diese Regel hält einfach die hellen Farben fest. */
+  @media (prefers-color-scheme: dark) {
+    html, body { background: #f4efe6; color: #2b2622; }
+  }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 "Segoe UI", system-ui, sans-serif; }
   main[hidden] { display: none; }
@@ -168,9 +175,9 @@
 </main>
 <div id="jokerwahl"><div class="karte"><strong>Welchen Buchstaben soll der Joker darstellen?</strong><div class="reihe" id="jokerReihe"></div>
   <div class="knoepfe"><button id="bJokerAbbruch">Abbrechen</button></div></div></div>
-<script src="woerter.js?v=61575e0354bb"></script>
-<script src="engine.js?v=61575e0354bb"></script>
-<script src="spiel.js?v=61575e0354bb"></script>
+<script src="woerter.js?v=9bc2aff80585"></script>
+<script src="engine.js?v=9bc2aff80585"></script>
+<script src="spiel.js?v=9bc2aff80585"></script>
 <script>
   // Offline-Betrieb (Handy/Web-App): nur wenn über http(s) geladen, nicht als lokale Datei am PC
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
