@@ -9,8 +9,10 @@
     --bg: #f4efe6; --ink: #2b2622; --muted: #7a7065; --line: #d9cfbf;
     --cell-bg: #ebe2d2; --w3: #c8553d; --w2: #eaa77a; --b3: #2a7f8a; --b2: #9fcfd2;
     --tile: #fbf6ea; --tile-edge: #c9b68f; --neu: #fff3b0; --last: #e6f3d6; --accent: #3d6b4f;
-    --cell: min(calc((100vh - 40px) / 15), calc((100vw - 460px) / 15), 50px);
+    --vh: 100vh;   /* sichtbare Höhe; auf Handy/Tablet ohne die Adressleiste (dvh), sonst wäre das Brett unten abgeschnitten */
+    --cell: min(calc((var(--vh) - 66px) / 15), calc((100vw - 460px) / 15), 50px);
   }
+  @supports (height: 100dvh) { :root { --vh: 100dvh; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 "Segoe UI", system-ui, sans-serif; }
   main[hidden] { display: none; }
@@ -68,7 +70,7 @@
   #zugGeist small { font-size: 12px; }
   /* ---------- Handy und Tablet im Hochformat ---------- */
   @media (max-width: 760px), (orientation: portrait) and (max-width: 1400px) {
-    :root { --cell: min(calc((100vw - 38px) / 15), calc((100vh - 190px) / 15)); }
+    :root { --cell: min(calc((100vw - 38px) / 15), calc((var(--vh) - 190px) / 15)); }
     body { font-size: 15px; }
     main { flex-direction: column; align-items: stretch; gap: 8px; padding: 4px; }
     #brett { gap: 1px; padding: 1px; border-radius: 4px; align-self: center; }
@@ -113,6 +115,7 @@
         <button id="bTauschen">Tauschen</button>
         <button id="bPassen">Passen</button>
         <button id="bTipp">Tipp</button>
+        <button id="bVoll" hidden>Vollbild</button>
       </div>
       <div id="vorschau" class="klein" style="margin-top:8px"></div>
       <div id="meldung"></div>

@@ -563,6 +563,19 @@
     } catch (e) { if (e.name !== 'AbortError') $('exportInfo').textContent = 'Speichern fehlgeschlagen: ' + e.message; }
   });
 
+  // Vollbild (Handy/Tablet im Browser): blendet Adress- und Statusleiste aus. In der installierten App unnötig.
+  const vollKnopf = $('bVoll');
+  if (document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: standalone)').matches) {
+    vollKnopf.hidden = false;
+    vollKnopf.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(e => meldung('Vollbild nicht möglich: ' + e.message, true));
+    });
+    document.addEventListener('fullscreenchange', () => {
+      vollKnopf.textContent = document.fullscreenElement ? 'Vollbild aus' : 'Vollbild';
+    });
+  }
+
   zeichne();
   if (g.over) ende();
   else if (g.turn === 1) computerZug();
