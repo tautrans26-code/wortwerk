@@ -24,23 +24,25 @@
   for (const ch in TILESET) VAL[ALPHA.indexOf(ch)] = TILESET[ch][1];
   VAL[JOKER] = 0;
 
-  // Eigenes Prämienfeld-Muster, 8-fach symmetrisch aus einem Achtel erzeugt
-  const PREMIUM = (function () {
-    const P = new Array(SIZE * SIZE).fill('');
-    const oct = {
-      W3: [[0, 4]],
-      W2: [[2, 2], [4, 6], [7, 7]],
-      B3: [[1, 5], [5, 7]],
-      B2: [[0, 0], [2, 4], [3, 7], [6, 6]],
-    };
-    const m = SIZE - 1;
+  // Eigene Prämienfeld-Muster, 8-fach symmetrisch aus einem Achtel (Zeile ≤ Spalte ≤ 7) erzeugt.
+  // 1 = erstes Wortwerk-Muster (gilt für Spielstände von vor 2026-12-16), 2 = klassischer Stil (Ecken/Ränder 3×W,
+  // Diagonalen 2×W). Jedes Spiel merkt sich sein Muster in g.muster; setMuster() schaltet PREMIUM darauf um.
+  const MUSTER = {
+    1: { W3: [[0, 4]], W2: [[2, 2], [4, 6], [7, 7]], B3: [[1, 5], [5, 7]], B2: [[0, 0], [2, 4], [3, 7], [6, 6]] },
+    2: { W3: [[0, 0], [0, 7]], W2: [[2, 2], [3, 3], [4, 4], [7, 7]], B3: [[1, 4], [5, 6]], B2: [[0, 4], [1, 1], [2, 6], [6, 7]] },
+  };
+  const MUSTER_NEU = 2;
+  const PREMIUM = new Array(SIZE * SIZE).fill('');
+  function setMuster(n) {
+    const oct = MUSTER[n] || MUSTER[MUSTER_NEU], m = SIZE - 1;
+    PREMIUM.fill('');
     for (const t in oct) for (const [r, c] of oct[t]) {
       for (const [a, b] of [[r, c], [c, r], [m - r, c], [c, m - r], [r, m - c], [m - c, r], [m - r, m - c], [m - c, m - r]]) {
-        P[a * SIZE + b] = t;
+        PREMIUM[a * SIZE + b] = t;
       }
     }
-    return P;
-  })();
+  }
+  setMuster(MUSTER_NEU);
 
   function toIdx(s) { const a = []; for (const ch of s) { const i = ALPHA.indexOf(ch); if (i < 0) return null; a.push(i); } return a; }
   function toStr(a) { return a.map(i => ALPHA[i]).join(''); }
@@ -101,6 +103,7 @@
       turn: 0, scoreless: 0, over: false, level: level || 'mittel',
       log: [], moves: 0,
       regeln: Object.assign({ jokerTausch: true }, regeln || {}),
+      muster: MUSTER_NEU,
     };
     refill(g, 0); refill(g, 1);
     return g;
@@ -404,7 +407,7 @@
     ALPHA, NL, JOKER, SIZE, CENTER, VAL, TILESET, PREMIUM, BINGO,
     toIdx, toStr, normWord, Dawg, Lexikon, newGame, refill, wordsFor, checkShape,
     generateMoves, rankMoves, chooseMove, applyPlay, applyExchange, applyPass, rackValue,
-    jokerTauschMoeglich, applyJokerSwap,
+    jokerTauschMoeglich, applyJokerSwap, setMuster,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

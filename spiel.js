@@ -37,6 +37,7 @@
   // ---------- Zustand ----------
   let g = laden() || E.newGame('mittel');
   if (!g.regeln) g.regeln = { jokerTausch: true };   // ältere Spielstände
+  E.setMuster(g.muster || 1);                         // ältere Spielstände behalten ihr erstes Feldmuster
   let offen = [];          // vorläufig gelegte Steine: {r, c, L, j, ri}
   let gewaehlt = null;     // Index im Bänkchen
   let tauschModus = false, tauschWahl = new Set();
@@ -461,6 +462,7 @@
 
   function neuesSpiel(level) {
     g = E.newGame(level, { jokerTausch: $('regelJoker').checked });
+    E.setMuster(g.muster);
     offen = []; gewaehlt = null; tauschModus = false; tauschWahl.clear();
     meldung('Neues Spiel – Du beginnst.');
     speichern();
