@@ -164,7 +164,7 @@
           <li>2×B / 3×B verdoppeln/verdreifachen den Buchstaben, 2×W / 3×W das ganze Wort.</li>
           <li>Alle 7 Steine auf einmal: +50 Punkte.</li>
           <li>Zusatzregel Joker-Tausch: Liegt ein Joker auf dem Brett und Du hast den Buchstaben, für den er steht, auf der Bank, klick den Joker an: Er kommt auf Deine Bank, Dein Buchstabe aufs Brett. Kostet keinen Zug; der Computer darf das auch.</li>
-          <li>Legt der Computer ein Wort, das Du nicht gelten lässt (z.&nbsp;B. einen Eigennamen): „anfechten“ – der Zug wird zurückgenommen, das Wort gesperrt, der Computer zieht neu.</li>
+          <li>Legt der Computer ein Wort, das Du nicht gelten lässt (z.&nbsp;B. einen Eigennamen): „anfechten“ – der Zug wird zurückgenommen, das Wort gesperrt, der Computer zieht neu. Vorher zeigt „nachschlagen“ die Bedeutung im Duden (braucht Internet); das geht auch unter „Wort prüfen“.</li>
           <li>ß wird als SS gelegt; Ä, Ö, Ü sind eigene Steine; Joker (Wert 0) steht für jeden Buchstaben.</li>
           <li>Ende: Beutel leer und ein Bänkchen leer, oder sechs Züge in Folge ohne Punkte. Reststeine zählen minus.</li>
         </ul>
@@ -175,9 +175,9 @@
 </main>
 <div id="jokerwahl"><div class="karte"><strong>Welchen Buchstaben soll der Joker darstellen?</strong><div class="reihe" id="jokerReihe"></div>
   <div class="knoepfe"><button id="bJokerAbbruch">Abbrechen</button></div></div></div>
-<script src="woerter.js?v=9bc2aff80585"></script>
-<script src="engine.js?v=9bc2aff80585"></script>
-<script src="spiel.js?v=9bc2aff80585"></script>
+<script src="woerter.js?v=e3c5adf2463c"></script>
+<script src="engine.js?v=e3c5adf2463c"></script>
+<script src="spiel.js?v=e3c5adf2463c"></script>
 <script>
   // Offline-Betrieb (Handy/Web-App): nur wenn über http(s) geladen, nicht als lokale Datei am PC
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');

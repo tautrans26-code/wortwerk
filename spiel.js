@@ -140,6 +140,12 @@
     return `<li><b>${wer}</b> passt</li>`;
   }
 
+  // Bedeutung im Duden nachschlagen (braucht Internet). Die Duden-Suche findet auch gebeugte Formen
+  // (ACIDS → Acid, GETOURTE → touren) und ist von Groß-/Kleinschreibung unabhängig.
+  function nachschlagen(w) {
+    window.open('https://www.duden.de/suchen/dudenonline/' + encodeURIComponent(w.toLowerCase()), '_blank', 'noopener');
+  }
+
   function meldung(text, fehler, knoepfe) {
     const m = $('meldung');
     m.className = fehler ? 'fehler' : '';
@@ -427,7 +433,7 @@
         E.applyPlay(g, 1, m.pl, m.dir, res);
         g.zuletzt = m.pl.map(p => p.r * E.SIZE + p.c);
         meldung(vorspann + `Computer legt <b>${res.words.map(w => w.str).join(', ')}</b> für ${res.total} Punkte.`, false,
-          res.words.map(w => [`${w.str} anfechten`, () => anfechten(vorher, w.str)]));
+          res.words.flatMap(w => [[`${w.str} nachschlagen`, () => nachschlagen(w.str)], [`${w.str} anfechten`, () => anfechten(vorher, w.str)]]));
       } else if (g.bag.length >= 7 && g.racks[1].some(t => t !== E.JOKER)) {
         E.applyExchange(g, 1, g.racks[1].filter(t => t !== E.JOKER));   // Joker behalten
         meldung(vorspann + 'Computer tauscht.');
@@ -486,7 +492,8 @@
       ? `✓ <b>${w}</b> ist gültig${lex.custom.has(w) ? ' (von Dir aufgenommen)' : ''}. `
       : lex.blocked.has(w) ? `✗ <b>${w}</b> ist von Dir gesperrt. ` : `✗ <b>${w}</b> steht nicht in der Wortliste. `;
     if (!/^[A-ZÄÖÜ]{2,15}$/.test(w)) return;
-    const knopf = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.style.fontSize = '13px'; b.addEventListener('click', f); box.appendChild(b); };
+    const knopf = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.style.fontSize = '13px'; b.style.margin = '4px 6px 0 0'; b.addEventListener('click', f); box.appendChild(b); };
+    knopf('Nachschlagen', () => nachschlagen(w));
     if (lex.custom.has(w) || lex.blocked.has(w)) knopf('Meldung zurücknehmen', () => { lex.custom.delete(w); lex.blocked.delete(w); delete meta[w]; eigeneSpeichern(); pruefen(); });
     else if (ok) knopf('Ist kein Wort – sperren', () => { melden(w, '-', 'Wort geprüft'); pruefen(); });
     else knopf('Fehlt – aufnehmen', () => { melden(w, '+', 'Wort geprüft'); pruefen(); });
