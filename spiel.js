@@ -42,6 +42,13 @@
   let gewaehlt = null;     // Index im Bänkchen
   let tauschModus = false, tauschWahl = new Set();
   let denkt = false;
+  // Zwei Spieler am selben Gerät: g.modus = 'zwei'; am Zug ist dann immer ein Mensch (g.turn = 0 oder 1).
+  // verdeckt: nach jedem Zug wird die Bank zugedeckt, bis der nächste Spieler sie aufdeckt (Gerät übergeben).
+  const zwei = () => g.modus === 'zwei';
+  const ich = () => zwei() ? g.turn : 0;
+  const menschAmZug = () => !g.over && (zwei() || g.turn === 0);
+  const namen = () => zwei() ? (g.namen || ['Spieler 1', 'Spieler 2']) : NAME;
+  let verdeckt = zwei();
 
   function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); return s && s.board ? s : null; } catch { return null; } }
   function speichern() { localStorage.setItem(SPEICHER, JSON.stringify(g)); }
@@ -76,8 +83,8 @@
   function zeichne() {
     const zuletzt = new Set(g.zuletzt || []);
     const offenMap = new Map(offen.map(p => [p.r * E.SIZE + p.c, p]));
-    const tauschbar = new Set(!g.over && g.turn === 0 && !denkt
-      ? E.jokerTauschMoeglich(g, 0).filter(i => freierStein(g.board[i].L) >= 0) : []);
+    const tauschbar = new Set(menschAmZug() && !denkt && !verdeckt
+      ? E.jokerTauschMoeglich(g, ich()).filter(i => freierStein(g.board[i].L) >= 0) : []);
     for (let i = 0; i < felder.length; i++) {
       const d = felder[i], t = g.board[i], o = offenMap.get(i), pr = E.PREMIUM[i];
       d.className = 'feld' + (pr ? ' ' + pr : '') + (i === E.CENTER * E.SIZE + E.CENTER ? ' start' : '');
@@ -88,8 +95,14 @@
     // Bänkchen
     const bank = $('baenkchen');
     bank.innerHTML = '';
+    if (verdeckt && !g.over) {
+      const b = document.createElement('button');
+      b.className = 'haupt'; b.textContent = `${namen()[g.turn]}: Steine zeigen`;
+      b.addEventListener('click', () => { verdeckt = false; meldung(''); zeichne(); });
+      bank.appendChild(b);
+    }
     const belegt = new Set(offen.map(p => p.ri));
-    g.racks[0].forEach((t, ri) => {
+    if (!verdeckt || g.over) g.racks[ich()].forEach((t, ri) => {
       if (belegt.has(ri)) return;
       const w = document.createElement('div');
       w.innerHTML = steinHTML(t, false, (gewaehlt === ri ? ' gewaehlt' : '') + (tauschWahl.has(ri) ? ' tausch' : ''));
@@ -111,13 +124,13 @@
     });
     // Stand
     const st = $('stand');
-    st.innerHTML = NAME.map((n, p) => `<span class="${!g.over && g.turn === p ? 'am-zug' : ''}">${n}</span><span>${g.scores[p]}</span>`).join('');
-    $('beutel').textContent = `Im Beutel: ${g.bag.length} Steine · Computer: ${stufeName(g.level)}` +
+    st.innerHTML = namen().map((n, p) => `<span class="${!g.over && g.turn === p ? 'am-zug' : ''}">${n}</span><span>${g.scores[p]}</span>`).join('');
+    $('beutel').textContent = `Im Beutel: ${g.bag.length} Steine · ` + (zwei() ? 'Zwei Spieler am Gerät' : `Computer: ${stufeName(g.level)}`) +
       (g.regeln.jokerTausch !== false ? ' · Joker-Tausch erlaubt' : '');
     // Verlauf
     $('protokoll').innerHTML = g.log.slice().reverse().map(protokollZeile).join('');
     // Knöpfe
-    const meinZug = !g.over && g.turn === 0 && !denkt;
+    const meinZug = menschAmZug() && !denkt && !verdeckt;
     $('bLegen').disabled = !meinZug || tauschModus || !offen.length;
     $('bZurueck').disabled = !offen.length;
     $('bMischen').disabled = !meinZug || tauschModus;
@@ -133,7 +146,7 @@
 
   function protokollZeile(e) {
     if (e.art === 'ende') return `<li><b>Spielende.</b> Reststeine: Du −${e.rest[0]}, Computer −${e.rest[1]}</li>`;
-    const wer = NAME[e.p];
+    const wer = namen()[e.p];
     if (e.art === 'legt') return `<li><b>${wer}:</b> ${e.words.join(', ')}${e.bingo ? ', +50 alle Steine' : ''} = <b>${e.total}</b></li>`;
     if (e.art === 'tauscht') return `<li><b>${wer}</b> tauscht ${e.n} Steine</li>`;
     if (e.art === 'joker') return `<li><b>${wer}</b> holt Joker (${E.ALPHA[e.L]}) vom Brett, legt echtes ${E.ALPHA[e.L]} hin</li>`;
@@ -172,7 +185,7 @@
   // ---------- Bedienung ----------
   // Stein im Bänkchen von Position „von“ vor Position „vor“ setzen (vor = Länge: ans Ende)
   function steinVerschieben(von, vor) {
-    const r = g.racks[0];
+    const r = g.racks[ich()];
     if (!(von >= 0 && von < r.length) || offen.some(p => p.ri === von)) return;
     if (von < vor) vor--;
     if (vor === von) return;
@@ -193,7 +206,7 @@
     ev.preventDefault();
     const daten = ev.dataTransfer.getData('text/plain');
     if (daten.startsWith('b:')) { zurueckAufBank(+daten.slice(2)); return; }
-    steinVerschieben(+daten, g.racks[0].length);
+    steinVerschieben(+daten, g.racks[ich()].length);
   });
 
   // Vorläufig gelegten Stein von Feld „von“ auf Feld „nach“ ziehen (auf anderen gelegten Stein: Plätze tauschen)
@@ -232,7 +245,7 @@
     if (s && s.dataset.ri !== undefined) {
       const r = s.getBoundingClientRect();
       steinVerschieben(+daten, +s.dataset.ri + (x > r.left + r.width / 2 ? 1 : 0));
-    } else steinVerschieben(+daten, g.racks[0].length);
+    } else steinVerschieben(+daten, g.racks[ich()].length);
   }
   function zielMarke(el) {
     const alt = brett.querySelector('.feld.ziel'); if (alt) alt.classList.remove('ziel');
@@ -277,7 +290,7 @@
   // Pfeiltasten: gewählten Stein nach links/rechts schieben
   document.addEventListener('keydown', ev => {
     if (gewaehlt === null || ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
-    const sichtbar = g.racks[0].map((_, i) => i).filter(i => !offen.some(p => p.ri === i));
+    const sichtbar = g.racks[ich()].map((_, i) => i).filter(i => !offen.some(p => p.ri === i));
     const pos = sichtbar.indexOf(gewaehlt);
     if (ev.key === 'ArrowLeft' && pos > 0) { ev.preventDefault(); steinVerschieben(gewaehlt, sichtbar[pos - 1]); }
     if (ev.key === 'ArrowRight' && pos >= 0 && pos < sichtbar.length - 1) { ev.preventDefault(); steinVerschieben(gewaehlt, sichtbar[pos + 1] + 1); }
@@ -290,13 +303,13 @@
   }
 
   function feldKlick(i) {
-    if (g.over || g.turn !== 0 || denkt || tauschModus) return;
+    if (!menschAmZug() || verdeckt || denkt || tauschModus) return;
     const r = Math.floor(i / E.SIZE), c = i % E.SIZE;
     const k = offen.findIndex(p => p.r === r && p.c === c);
     if (k >= 0) { offen.splice(k, 1); zeichne(); return; }
     if (g.board[i] && g.board[i].j) { jokerTauschFragen(i); return; }
     if (g.board[i] || gewaehlt === null || offen.some(p => p.ri === gewaehlt)) return;
-    const ri = gewaehlt, t = g.racks[0][ri];
+    const ri = gewaehlt, t = g.racks[ich()][ri];
     gewaehlt = null;
     if (t === E.JOKER) {
       jokerFragen(L => { offen.push({ r, c, L, j: true, ri }); meldung(''); zeichne(); });
@@ -309,7 +322,7 @@
 
   // Index eines Steins L im Bänkchen, der nicht gerade vorläufig auf dem Brett liegt
   function freierStein(L) {
-    return g.racks[0].findIndex((t, ri) => t === L && !offen.some(p => p.ri === ri));
+    return g.racks[ich()].findIndex((t, ri) => t === L && !offen.some(p => p.ri === ri));
   }
 
   // Zusatzregel: Joker auf dem Brett gegen den echten Buchstaben tauschen
@@ -320,7 +333,7 @@
     if (ri < 0) { meldung(`Dieser Joker steht für ${ch}. Mit einem ${ch} auf der Bank könntest Du ihn eintauschen.`); return; }
     meldung(`Joker (${ch}) vom Brett holen und Dein ${ch} dafür hinlegen? Der Tausch kostet keinen Zug.`, false, [
       [`Joker gegen ${ch} tauschen`, () => {
-        if (!E.applyJokerSwap(g, 0, i, ri)) return;
+        if (!E.applyJokerSwap(g, ich(), i, ri)) return;
         g.zuletzt = [i];
         speichern();
         meldung(`Der Joker liegt jetzt auf Deiner Bank. Du bist weiter am Zug.`);
@@ -346,7 +359,7 @@
 
   $('bMischen').addEventListener('click', () => {
     offen = []; gewaehlt = null;
-    const r = g.racks[0];
+    const r = g.racks[ich()];
     for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
     zeichne();
   });
@@ -367,7 +380,7 @@
 
   function legen(chk) {
     const pl = offen.map(p => ({ r: p.r, c: p.c, L: p.L, j: p.j }));
-    E.applyPlay(g, 0, pl, chk.dir, chk.res);
+    E.applyPlay(g, ich(), pl, chk.dir, chk.res);
     g.zuletzt = pl.map(p => p.r * E.SIZE + p.c);
     offen = []; gewaehlt = null;
     meldung(chk.res.bingo ? 'Alle sieben Steine gelegt: +50!' : '');
@@ -376,29 +389,29 @@
 
   $('bTauschen').addEventListener('click', () => {
     if (!tauschModus) { tauschModus = true; tauschWahl.clear(); gewaehlt = null; meldung('Steine zum Tauschen anklicken, dann noch einmal auf „Tauschen“.'); zeichne(); return; }
-    const tiles = [...tauschWahl].map(ri => g.racks[0][ri]);
+    const tiles = [...tauschWahl].map(ri => g.racks[ich()][ri]);
     tauschModus = false; tauschWahl.clear();
     if (!tiles.length) { meldung(''); zeichne(); return; }
-    E.applyExchange(g, 0, tiles);
+    E.applyExchange(g, ich(), tiles);
     meldung(`${tiles.length} Steine getauscht.`);
     nachZug();
   });
 
   $('bPassen').addEventListener('click', () => {
     offen = []; gewaehlt = null;
-    E.applyPass(g, 0);
+    E.applyPass(g, ich());
     meldung('');
     nachZug();
   });
 
   $('bTipp').addEventListener('click', () => {
     offen = [];
-    const moves = E.rankMoves(g.board, g.racks[0], cpuDawg, lex.blocked);
+    const moves = E.rankMoves(g.board, g.racks[ich()], cpuDawg, lex.blocked);
     if (!moves.length) { meldung('Kein Zug gefunden. Tauschen oder passen?'); zeichne(); return; }
-    const m = moves[0], frei = g.racks[0].map((t, ri) => ri);
+    const m = moves[0], frei = g.racks[ich()].map((t, ri) => ri);
     for (const p of m.pl) {
       const want = p.j ? E.JOKER : p.L;
-      const k = frei.findIndex(ri => g.racks[0][ri] === want);
+      const k = frei.findIndex(ri => g.racks[ich()][ri] === want);
       offen.push({ r: p.r, c: p.c, L: p.L, j: p.j, ri: frei[k] });
       frei.splice(k, 1);
     }
@@ -408,9 +421,15 @@
 
   function nachZug() {
     speichern();
+    if (zwei() && !g.over) {
+      verdeckt = true;
+      const e = g.log[g.log.length - 1];
+      meldung((e && e.art === 'legt' ? `${namen()[e.p]}: <b>${e.words.join(', ')}</b> = ${e.total}${e.bingo ? ' (mit +50)' : ''}. ` : '') +
+        `Gerät an <b>${namen()[g.turn]}</b> übergeben.`);
+    }
     zeichne();
     if (g.over) { ende(); return; }
-    if (g.turn === 1) computerZug();
+    if (!zwei() && g.turn === 1) computerZug();
   }
 
   function computerZug() {
@@ -460,25 +479,38 @@
 
   function ende() {
     const [a, b] = g.scores;
-    const text = a > b ? 'Gewonnen!' : a < b ? 'Der Computer hat gewonnen.' : 'Unentschieden.';
-    const rest = g.racks[1].map(t => t === E.JOKER ? '?' : E.ALPHA[t]).join(' ');
+    const n = namen();
+    const text = zwei() ? (a > b ? `${n[0]} gewinnt!` : a < b ? `${n[1]} gewinnt!` : 'Unentschieden.')
+      : a > b ? 'Gewonnen!' : a < b ? 'Der Computer hat gewonnen.' : 'Unentschieden.';
+    const rest = zwei() ? '' : g.racks[1].map(t => t === E.JOKER ? '?' : E.ALPHA[t]).join(' ');
     meldung(`<b>${text}</b> ${a} : ${b}${rest ? ` · Computer hatte noch: ${rest}` : ''}`, false,
-      [['Neues Spiel', () => neuesSpiel(g.level), true]]);
+      [['Neues Spiel', () => neuesSpiel(g.level, g.modus, g.namen), true]]);
   }
 
-  function neuesSpiel(level) {
+  function neuesSpiel(level, modus, nm) {
     g = E.newGame(level, { jokerTausch: $('regelJoker').checked });
     E.setMuster(g.muster);
+    if (modus === 'zwei') { g.modus = 'zwei'; g.namen = nm || ['Spieler 1', 'Spieler 2']; }
     offen = []; gewaehlt = null; tauschModus = false; tauschWahl.clear();
-    meldung('Neues Spiel – Du beginnst.');
+    verdeckt = zwei();
+    meldung(zwei() ? `Neues Spiel – <b>${namen()[0]}</b> beginnt.` : 'Neues Spiel – Du beginnst.');
     speichern();
     zeichne();
   }
 
   $('bNeu').addEventListener('click', () => {
     if (!g.over && g.moves > 0 && !confirm('Laufendes Spiel abbrechen?')) return;
-    neuesSpiel($('stufe').value);
+    const nm = [$('name1').value.trim() || 'Spieler 1', $('name2').value.trim() || 'Spieler 2'];
+    neuesSpiel($('stufe').value, $('gegner').value, nm);
   });
+  function gegnerAnzeigen() {
+    const z = $('gegner').value === 'zwei';
+    $('stufeZeile').hidden = z; $('namenZeile').hidden = !z;
+  }
+  $('gegner').addEventListener('change', gegnerAnzeigen);
+  $('gegner').value = zwei() ? 'zwei' : 'computer';
+  if (zwei()) { $('name1').value = namen()[0]; $('name2').value = namen()[1]; }
+  gegnerAnzeigen();
   $('stufe').value = g.level;
   $('regelJoker').checked = g.regeln.jokerTausch !== false;
 
@@ -587,6 +619,7 @@
 
   zeichne();
   if (g.over) ende();
+  else if (zwei()) meldung(`<b>${namen()[g.turn]}</b> ist am Zug.`);
   else if (g.turn === 1) computerZug();
   else if (!g.moves) meldung('Du beginnst. Das erste Wort muss über das Mittelfeld ★ gehen.');
 })();

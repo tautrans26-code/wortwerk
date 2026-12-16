@@ -146,7 +146,14 @@
       </details>
       <details style="margin-top:8px">
         <summary>Neues Spiel</summary>
-        <p>Stärke des Computers:
+        <p>Gegner:
+          <select id="gegner">
+            <option value="computer">Computer</option>
+            <option value="zwei">Zweiter Spieler am selben Gerät</option>
+          </select></p>
+        <p id="namenZeile" hidden>Namen: <input type="text" id="name1" placeholder="Spieler 1" style="width:120px">
+          <input type="text" id="name2" placeholder="Spieler 2" style="width:120px"></p>
+        <p id="stufeZeile">Stärke des Computers:
           <select id="stufe">
             <option value="leicht">leicht</option>
             <option value="mittel" selected>mittel</option>
@@ -164,6 +171,7 @@
           <li>2×B / 3×B verdoppeln/verdreifachen den Buchstaben, 2×W / 3×W das ganze Wort.</li>
           <li>Alle 7 Steine auf einmal: +50 Punkte.</li>
           <li>Zusatzregel Joker-Tausch: Liegt ein Joker auf dem Brett und Du hast den Buchstaben, für den er steht, auf der Bank, klick den Joker an: Er kommt auf Deine Bank, Dein Buchstabe aufs Brett. Kostet keinen Zug; der Computer darf das auch.</li>
+          <li>Zu zweit: unter „Neues Spiel“ als Gegner „Zweiter Spieler am selben Gerät“ wählen. Nach jedem Zug wird die Bank zugedeckt; Gerät übergeben, dann „Steine zeigen“.</li>
           <li>Legt der Computer ein Wort, das Du nicht gelten lässt (z.&nbsp;B. einen Eigennamen): „anfechten“ – der Zug wird zurückgenommen, das Wort gesperrt, der Computer zieht neu. Vorher zeigt „nachschlagen“ die Bedeutung im Duden (braucht Internet); das geht auch unter „Wort prüfen“.</li>
           <li>ß wird als SS gelegt; Ä, Ö, Ü sind eigene Steine; Joker (Wert 0) steht für jeden Buchstaben.</li>
           <li>Ende: Beutel leer und ein Bänkchen leer, oder sechs Züge in Folge ohne Punkte. Reststeine zählen minus.</li>
@@ -175,9 +183,9 @@
 </main>
 <div id="jokerwahl"><div class="karte"><strong>Welchen Buchstaben soll der Joker darstellen?</strong><div class="reihe" id="jokerReihe"></div>
   <div class="knoepfe"><button id="bJokerAbbruch">Abbrechen</button></div></div></div>
-<script src="woerter.js?v=e3c5adf2463c"></script>
-<script src="engine.js?v=e3c5adf2463c"></script>
-<script src="spiel.js?v=e3c5adf2463c"></script>
+<script src="woerter.js?v=08ded7a900af"></script>
+<script src="engine.js?v=08ded7a900af"></script>
+<script src="spiel.js?v=08ded7a900af"></script>
 <script>
   // Offline-Betrieb (Handy/Web-App): nur wenn über http(s) geladen, nicht als lokale Datei am PC
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
