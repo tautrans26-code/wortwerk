@@ -408,7 +408,9 @@
     offen = [];
     const moves = E.rankMoves(g.board, g.racks[ich()], cpuDawg, lex.blocked);
     if (!moves.length) { meldung('Kein Zug gefunden. Tauschen oder passen?'); zeichne(); return; }
-    const m = moves[0], frei = g.racks[ich()].map((t, ri) => ri);
+    // Tipp = Zug mit den meisten Punkten (anders als der Computer spart er den Joker nicht);
+    // bei Gleichstand gewinnt der Zug, der den Joker schont (moves ist danach vorsortiert)
+    const m = moves.reduce((best, x) => x.score > best.score ? x : best), frei = g.racks[ich()].map((t, ri) => ri);
     for (const p of m.pl) {
       const want = p.j ? E.JOKER : p.L;
       const k = frei.findIndex(ri => g.racks[ich()][ri] === want);
